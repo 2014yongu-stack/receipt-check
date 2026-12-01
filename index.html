@@ -600,14 +600,14 @@
         return `${y}-${m}-${d}`;
     }
 
-    function escapeHTML(str) {
-        return String(str ?? '')
-            .replace(/&/g, '&')
-            .replace(/</g, '<')
-            .replace(/>/g, '>')
-            .replace(/"/g, '"')
-            .replace(/'/g, ''');
-    }
+function escapeHTML(str) {
+    return String(str ?? "")
+        .replace(/&/g, "&" + "amp;")
+        .replace(/</g, "&" + "lt;")
+        .replace(/>/g, "&" + "gt;")
+        .replace(/"/g, "&" + "quot;")
+        .replace(/'/g, "&" + "#39;");
+}
 
     function switchTab(tabName, btnEl) {
         document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
