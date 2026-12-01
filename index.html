@@ -51,14 +51,6 @@
             font-size: 12px;
             font-weight: 700;
         }
-        .piggy-pill {
-            background: rgba(245, 158, 11, 0.2);
-            color: #fcd34d;
-            padding: 4px 10px;
-            border-radius: 999px;
-            font-size: 12px;
-            font-weight: 700;
-        }
         .header h1 { margin: 4px 0 6px; font-size: 22px; letter-spacing: -0.4px; }
         .header p { margin: 0; font-size: 13px; color: #cbd5e1; }
 
@@ -105,6 +97,30 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 8px;
+        }
+
+        /* 물음표 네모 박스 버튼 */
+        .help-square-btn {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            border: 1.5px solid #93c5fd;
+            background: #eff6ff;
+            color: var(--primary);
+            font-size: 14px;
+            font-weight: 900;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.15s;
+            flex-shrink: 0;
+        }
+        .help-square-btn:hover {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
         }
 
         .upload-label {
@@ -183,9 +199,9 @@
         .btn-primary:hover { background: var(--primary-dark); }
         .btn-secondary { background: #e2e8f0; color: #334155; }
         .btn-outline { background: #eff6ff; color: var(--primary); border: 1px solid #bfdbfe; }
-        .btn-warning { background: #f59e0b; color: #fff; }
         .btn-danger { background: #fee2e2; color: #b91c1c; }
-        .btn-sm { padding: 7px 12px; font-size: 12px; width: auto; border-radius: 8px; }
+        .btn-danger:hover { background: #fecaca; }
+        .btn-sm { padding: 7px 12px; font-size: 12px; width: auto; border-radius: 8px; flex-shrink: 0; }
 
         #loadingArea { display: none; text-align: center; padding: 28px 0; }
         .spinner {
@@ -261,27 +277,38 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 11px 0;
+            padding: 12px 0;
             border-bottom: 1px solid var(--border);
             font-size: 13px;
             gap: 10px;
         }
         .ledger-item:last-child { border-bottom: none; }
-        .ledger-meta { color: var(--muted); font-size: 11px; margin-top: 2px; line-height: 1.4; }
+        .ledger-info { flex: 1; min-width: 0; }
+        .ledger-title-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .ledger-meta { color: var(--muted); font-size: 11.5px; margin-top: 3px; line-height: 1.4; }
+        .mini-tag {
+            background: #f1f5f9;
+            color: #334155;
+            padding: 2px 7px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+        }
 
         .mbti-hero {
             background: linear-gradient(135deg, #312e81 0%, #1e1b4b 100%);
             color: #fff;
             border-radius: 16px;
             padding: 20px;
-            margin-bottom: 14px;
         }
         .mbti-code { font-size: 28px; font-weight: 900; letter-spacing: 2px; color: #a5b4fc; }
         .mbti-name { font-size: 18px; font-weight: 800; margin: 6px 0 8px; }
         .mbti-desc { font-size: 13px; color: #e0e7ff; line-height: 1.5; margin: 0; }
-
-        .piggy-box { background: #fffbeb; border: 1px solid #fde68a; border-radius: 14px; padding: 16px; }
-        .piggy-amount { font-size: 24px; font-weight: 900; color: #b45309; margin: 6px 0; }
 
         .rank-row {
             display: flex;
@@ -304,6 +331,7 @@
             margin-bottom: 8px;
         }
 
+        /* 소비 MBTI 설명 모달 */
         .modal-backdrop {
             display: none;
             position: fixed;
@@ -311,17 +339,89 @@
             background: rgba(15, 23, 42, 0.65);
             align-items: center;
             justify-content: center;
-            padding: 20px;
+            padding: 16px;
             z-index: 999;
         }
         .modal-card {
             background: #fff;
             border-radius: 20px;
-            padding: 24px;
-            max-width: 380px;
+            padding: 22px;
+            max-width: 460px;
             width: 100%;
-            text-align: center;
+            max-height: 82vh;
+            display: flex;
+            flex-direction: column;
             box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 12px;
+        }
+        .modal-header h3 { margin: 0; font-size: 16px; font-weight: 800; }
+        .modal-close-x {
+            border: none;
+            background: #f1f5f9;
+            color: #475569;
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .modal-body {
+            overflow-y: auto;
+            padding-right: 4px;
+            text-align: left;
+        }
+        .axis-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .axis-box {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 9px 10px;
+            font-size: 11.5px;
+            line-height: 1.45;
+        }
+        .axis-box strong { color: var(--primary); display: block; margin-bottom: 2px; }
+        .mbti-type-item {
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            margin-bottom: 8px;
+            background: #fff;
+        }
+        .mbti-type-item.current {
+            border-color: var(--primary);
+            background: #eff6ff;
+        }
+        .mbti-type-head {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+        .mbti-type-tag {
+            background: #1e1b4b;
+            color: #c7d2fe;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 6px;
+            letter-spacing: 0.5px;
+        }
+        .mbti-type-desc {
+            font-size: 12px;
+            color: #475569;
+            line-height: 1.45;
         }
     </style>
 </head>
@@ -330,7 +430,6 @@
     <div class="header">
         <div class="header-top">
             <span class="app-badge">AI 스마트 가계부</span>
-            <span class="piggy-pill" id="headerPiggyBadge">🐷 양심 저금통 0원</span>
         </div>
         <h1>영수증 자동 가계부 & 소비 코치</h1>
         <p>영수증·배달앱·은행 앱 캡처까지 한 번에 읽고 자동 정리!</p>
@@ -343,6 +442,7 @@
         <button class="tab-btn" onclick="switchTab('social', this)">🏆 단톡방 랭킹</button>
     </div>
 
+    <!-- 1. 영수증 스캔 탭 -->
     <div id="tab-scan" class="tab-panel active">
         <div class="card">
             <div id="uploadArea">
@@ -375,6 +475,7 @@
         </div>
     </div>
 
+    <!-- 2. 자동 가계부 탭 -->
     <div id="tab-ledger" class="tab-panel">
         <div class="card">
             <div class="card-title">
@@ -408,26 +509,18 @@
         </div>
     </div>
 
+    <!-- 3. 소비 MBTI 탭 -->
     <div id="tab-mbti" class="tab-panel">
         <div class="card">
-            <div class="card-title"><span>🧬 데이터 기반 소비 성향 MBTI</span></div>
-            <div id="mbtiContent"></div>
-        </div>
-
-        <div class="card">
-            <div class="card-title"><span>🐷 양심 저금통 (강제 저금 트리거)</span></div>
-            <div class="piggy-box">
-                <div style="font-size:13px; color:#78350f;">합리성 점수 50점 미만 또는 '주의/과소비' 3연속 시 발동!</div>
-                <div class="piggy-amount" id="piggyTotalText">누적 저금액: 0원</div>
-                <div style="font-size:12px; color:#92400e; margin-bottom:12px;" id="streakStatusText">현재 연속 주의/과소비: 0회</div>
-                <div style="display:flex; gap:8px;">
-                    <button class="btn btn-warning" onclick="depositPiggy(5000)">+ 5,000원 양심 저금 기록</button>
-                    <button class="btn btn-secondary" style="width:45%;" onclick="resetPiggy()">저금 초기화</button>
-                </div>
+            <div class="card-title">
+                <span>🧬 데이터 기반 소비 성향 MBTI</span>
+                <button type="button" class="help-square-btn" title="소비 MBTI 유형 전체 보기" onclick="openMbtiGuideModal()">?</button>
             </div>
+            <div id="mbtiContent"></div>
         </div>
     </div>
 
+    <!-- 4. 단톡방 랭킹 탭 -->
     <div id="tab-social" class="tab-panel">
         <div class="card">
             <div class="card-title"><span>🏆 우리 단톡방 소비 방어전 랭킹</span></div>
@@ -445,20 +538,21 @@
     </div>
 </div>
 
-<div class="modal-backdrop" id="piggyModal">
+<!-- 소비 MBTI 설명 모달 -->
+<div class="modal-backdrop" id="mbtiGuideModal" onclick="if(event.target===this) closeMbtiGuideModal()">
     <div class="modal-card">
-        <div style="font-size:44px; margin-bottom:8px;">🚨🐷</div>
-        <h3 style="margin:0 0 8px; color:#b91c1c;">양심 저금통 발동!</h3>
-        <p id="piggyModalReason" style="font-size:14px; color:#334155; line-height:1.5; margin-bottom:16px;"></p>
-        <button class="btn btn-warning" style="margin-bottom:8px;" onclick="confirmPiggyPenalty()">5,000원 비상금 저금 완료로 기록하기</button>
-        <button class="btn btn-secondary" onclick="closePiggyModal()">이번만 눈감고 닫기</button>
+        <div class="modal-header">
+            <h3>🧬 소비 MBTI 분석 기준 & 전체 유형</h3>
+            <button type="button" class="modal-close-x" onclick="closeMbtiGuideModal()">✕</button>
+        </div>
+        <div class="modal-body" id="mbtiGuideBody"></div>
+        <button type="button" class="btn btn-primary" style="margin-top:12px;" onclick="closeMbtiGuideModal()">확인</button>
     </div>
 </div>
 
 <script>
     let selectedFiles = [];
     const STORAGE_KEY = 'smart_ledger_history_v2';
-    const PIGGY_KEY = 'smart_ledger_piggy_v2';
     const FRIENDS_KEY = 'smart_ledger_friends_v2';
     const NICK_KEY = 'smart_ledger_nick_v2';
 
@@ -470,6 +564,25 @@
         "교통": "c-교통",
         "쇼핑/생활": "c-쇼핑",
         "기타": "c-기타"
+    };
+
+    const NEW_SPENDING_TYPES = {
+        ALGK: { title: "한 끼 마스터", desc: "소액 먹거리·교통 지출을 알뜰하게 챙기며 꾸준히 기록합니다." },
+        ALGO: { title: "가볍게 시작하는 알뜰러", desc: "작은 금액 위주로 깔끔하게 쓰며 기록을 막 시작한 단계입니다." },
+        ALRK: { title: "잔돈 줄줄 샌다 주의보", desc: "소액 지출이 자주 쌓이며 주의·과소비 신호가 보입니다." },
+        ALRO: { title: "방심한 소액 간식러", desc: "금액은 크지 않지만 방심하다 점수 관리가 필요한 상태입니다." },
+        AHGK: { title: "큰손 미식가", desc: "단가가 큰 식사·배달·이동 지출도 점수를 잘 챙깁니다." },
+        AHGO: { title: "통 크게 먹은 실속파", desc: "한 번 쓸 때 금액은 크지만 합리적 기준을 지키며 시작했습니다." },
+        AHRK: { title: "배달·외식 폭주 기관차", desc: "큼직한 먹거리·이동 지출과 낮은 점수가 겹쳐 조절이 필요합니다." },
+        AHRO: { title: "한 방에 휘청 지갑", desc: "큰 금액 결제로 시작부터 소비 점수가 낮게 잡혔습니다." },
+        CLGK: { title: "생활비 철벽 수호자", desc: "쇼핑·생활 지출을 알뜰하게 관리하며 꾸준히 쌓고 있습니다." },
+        CLGO: { title: "깔끔한 생활 시작러", desc: "생활·쇼핑 지출 위주로 차분하게 좋은 점수를 내고 있습니다." },
+        CLRK: { title: "장바구니 유혹 주의보", desc: "소소한 생활·쇼핑 지출이 쌓이며 주의 판정이 잦습니다." },
+        CLRO: { title: "반짝 쇼핑 흔들림러", desc: "생활·쇼핑 소비에서 합리성 점수가 살짝 흔들리는 초반입니다." },
+        CHGK: { title: "계획형 큰손 살림꾼", desc: "단가가 큰 쇼핑·생활 지출도 점수를 방어하며 꾸준히 기록합니다." },
+        CHGO: { title: "결단력 있는 큰돈 구매자", desc: "큰 금액을 썼지만 합리성 점수를 높게 지켜낸 실속형입니다." },
+        CHRK: { title: "고액 플렉스 경보러", desc: "큰 금액의 쇼핑·생활 소비와 낮은 점수가 겹쳐 주의가 필요합니다." },
+        CHRO: { title: "과감한 첫 대형 지출러", desc: "초반부터 큰 금액 결제로 과소비 경고가 뜬 상태입니다." }
     };
 
     window.onload = function() {
@@ -485,6 +598,15 @@
         const m = String(now.getMonth() + 1).padStart(2, '0');
         const d = String(now.getDate()).padStart(2, '0');
         return `${y}-${m}-${d}`;
+    }
+
+    function escapeHTML(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&')
+            .replace(/</g, '<')
+            .replace(/>/g, '>')
+            .replace(/"/g, '"')
+            .replace(/'/g, ''');
     }
 
     function switchTab(tabName, btnEl) {
@@ -574,7 +696,7 @@
             const savedEntries = parsedItems.map((entry, idx) => {
                 const record = {
                     ...entry,
-                    id: Date.now() + idx,
+                    id: Date.now() + idx + Math.random(),
                     uploaded_at: uploadedDate
                 };
                 history.push(record);
@@ -589,7 +711,6 @@
 
             renderScanResults(savedEntries, uploadedDate);
             refreshAllUI();
-            checkConsciencePiggyTrigger(savedEntries[savedEntries.length - 1], history);
         } catch (e) {
             alert("분석 중 오류: " + e.message);
             resetScanUI();
@@ -601,35 +722,35 @@
     function renderScanResults(entries, uploadedDate) {
         const area = document.getElementById('resultArea');
         const splitBanner = entries.length > 1
-            ? `<div class="pill-row"><span class="pill">✨ 서로 다른 ${entries.length}건으로 자동 분리 기록됨 · 올린 날짜 ${uploadedDate}</span></div>`
+            ? `<div class="pill-row"><span class="pill">✨ 서로 다른 ${entries.length}건으로 자동 분리 기록됨 · 올린 날짜 ${escapeHTML(uploadedDate)}</span></div>`
             : '';
 
         const cardsHtml = entries.map(data => {
             const amountStr = Number(data.amount || 0).toLocaleString('ko-KR');
             const stampClean = String(data.stamp || '합격').replace(/\s/g, '');
-            const sourceLabel = data.source_type ? `🧾 ${data.source_type}` : '';
+            const sourceLabel = data.source_type ? `🧾 ${escapeHTML(data.source_type)}` : '';
             return `
                 <div class="single-result-block">
                     <div class="res-top">
-                        <span class="stamp ${stampClean}">${data.stamp}</span>
+                        <span class="stamp ${escapeHTML(stampClean)}">${escapeHTML(data.stamp)}</span>
                         <div style="text-align:right;">
-                            <div class="res-merchant">${data.merchant}</div>
-                            <div class="res-items">결제일 ${data.date} · 올린 날 ${data.uploaded_at || uploadedDate}</div>
-                            <div class="res-items">${data.items_summary || data.category}</div>
+                            <div class="res-merchant">${escapeHTML(data.merchant)}</div>
+                            <div class="res-items">결제일 ${escapeHTML(data.date)} · 올린 날 ${escapeHTML(data.uploaded_at || uploadedDate)}</div>
+                            <div class="res-items">${escapeHTML(data.items_summary || data.category)}</div>
                             <div class="res-amount">${amountStr}원</div>
                         </div>
                     </div>
                     <div class="pill-row">
                         ${sourceLabel ? `<span class="pill">${sourceLabel}</span>` : ''}
-                        <span class="pill">📂 ${data.category}</span>
-                        <span class="pill">🎯 합리성 ${data.score}점</span>
-                        <span class="pill">🏷️ ${data.badge}</span>
+                        <span class="pill">📂 ${escapeHTML(data.category)}</span>
+                        <span class="pill">🎯 합리성 ${Number(data.score || 0)}점</span>
+                        <span class="pill">🏷️ ${escapeHTML(data.badge)}</span>
                     </div>
                     <div class="feedback-box">
-                        <p><strong>💡 가계부 코멘트:</strong> ${data.headline}</p>
-                        <p><strong>👍 잘한 점:</strong> ${data.good_point}</p>
-                        <p><strong>🤔 절약 포인트:</strong> ${data.bad_point}</p>
-                        <p><strong>🚀 다음 미션:</strong> ${data.next_mission}</p>
+                        <p><strong>💡 가계부 코멘트:</strong> ${escapeHTML(data.headline)}</p>
+                        <p><strong>👍 잘한 점:</strong> ${escapeHTML(data.good_point)}</p>
+                        <p><strong>🤔 절약 포인트:</strong> ${escapeHTML(data.bad_point)}</p>
+                        <p><strong>🚀 다음 미션:</strong> ${escapeHTML(data.next_mission)}</p>
                     </div>
                 </div>
             `;
@@ -645,11 +766,30 @@
 
     function getHistory() {
         const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? JSON.parse(raw) : [];
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        let needsSave = false;
+        parsed.forEach((item, idx) => {
+            if (item.id === undefined || item.id === null) {
+                item.id = Date.now() + idx + Math.random();
+                needsSave = true;
+            }
+        });
+        if (needsSave) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+        }
+        return parsed;
     }
 
     function deleteLedgerItem(id) {
-        const next = getHistory().filter(item => item.id !== id);
+        const history = getHistory();
+        const target = history.find(item => String(item.id) === String(id));
+        const label = target
+            ? `${target.merchant} (${Number(target.amount || 0).toLocaleString('ko-KR')}원)`
+            : '선택한 내역';
+        if (!confirm(`"${label}" 항목을 삭제할까요?`)) return;
+
+        const next = history.filter(item => String(item.id) !== String(id));
         localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
         refreshAllUI();
     }
@@ -658,6 +798,77 @@
         if (!confirm("저장된 가계부 내역을 모두 초기화할까요?")) return;
         localStorage.removeItem(STORAGE_KEY);
         refreshAllUI();
+    }
+
+    function renderLedgerTab() {
+        const history = getHistory();
+        const count = history.length;
+        const total = history.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+        const avgScore = count > 0
+            ? Math.round(history.reduce((sum, item) => sum + Number(item.score || 0), 0) / count)
+            : 0;
+
+        document.getElementById('kpiCount').textContent = `${count}건`;
+        document.getElementById('kpiTotal').textContent = `${total.toLocaleString('ko-KR')}원`;
+        document.getElementById('kpiScore').textContent = `${avgScore}점`;
+
+        const barArea = document.getElementById('categoryBarArea');
+        const textArea = document.getElementById('categoryTextArea');
+
+        if (count === 0 || total === 0) {
+            barArea.innerHTML = '';
+            textArea.innerHTML = `<span style="color:var(--muted);">영수증을 등록하면 카테고리별 지출 비율이 표시됩니다.</span>`;
+        } else {
+            const catSums = {};
+            CATEGORIES.forEach(c => { catSums[c] = 0; });
+            history.forEach(item => {
+                const cat = CATEGORIES.includes(item.category) ? item.category : "기타";
+                catSums[cat] += Number(item.amount || 0);
+            });
+
+            const segments = CATEGORIES
+                .filter(c => catSums[c] > 0)
+                .map(c => {
+                    const pct = ((catSums[c] / total) * 100).toFixed(1);
+                    return `<div class="bar-seg ${CAT_CLASS[c]}" style="width:${pct}%" title="${c}: ${pct}%"></div>`;
+                }).join('');
+
+            const labels = CATEGORIES
+                .filter(c => catSums[c] > 0)
+                .map(c => {
+                    const pct = Math.round((catSums[c] / total) * 100);
+                    return `• <strong>${c}</strong>: ${catSums[c].toLocaleString('ko-KR')}원 (${pct}%)`;
+                }).join('<br>');
+
+            barArea.innerHTML = `<div class="bar-wrap">${segments}</div>`;
+            textArea.innerHTML = labels;
+        }
+
+        const listEl = document.getElementById('ledgerList');
+        if (count === 0) {
+            listEl.innerHTML = `<div style="color:var(--muted); font-size:13px; padding:12px 0;">아직 기록된 지출 내역이 없습니다.</div>`;
+            return;
+        }
+
+        const reversed = [...history].reverse();
+        listEl.innerHTML = reversed.map(item => {
+            const amountStr = Number(item.amount || 0).toLocaleString('ko-KR');
+            return `
+                <div class="ledger-item">
+                    <div class="ledger-info">
+                        <div class="ledger-title-row">
+                            <strong>${escapeHTML(item.merchant || '미확인 상호')}</strong>
+                            <span style="font-weight:800; color:var(--primary);">${amountStr}원</span>
+                            <span class="mini-tag">${escapeHTML(item.category || '기타')}</span>
+                        </div>
+                        <div class="ledger-meta">
+                            ${escapeHTML(item.date || '')} · ${escapeHTML(item.items_summary || '')} · ${Number(item.score || 0)}점 (${escapeHTML(item.stamp || '합격')})
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-danger btn-sm" onclick="deleteLedgerItem('${escapeHTML(String(item.id))}')">삭제</button>
+                </div>
+            `;
+        }).join('');
     }
 
     function exportCSV() {
@@ -687,25 +898,6 @@
         a.click();
         URL.revokeObjectURL(url);
     }
-
-     const NEW_SPENDING_TYPES = {
-        ALGK: { title: "한 끼 마스터", desc: "소액 먹거리·교통 지출을 알뜰하게 챙기며 꾸준히 기록합니다." },
-        ALGO: { title: "가볍게 시작하는 알뜰러", desc: "작은 금액 위주로 깔끔하게 쓰며 기록을 막 시작한 단계입니다." },
-        ALRK: { title: "잔돈 줄줄 샌다 주의보", desc: "소액 지출이 자주 쌓이며 주의·과소비 신호가 보입니다." },
-        ALRO: { title: "방심한 소액 간식러", desc: "금액은 크지 않지만 방심하다 점수 관리가 필요한 상태입니다." },
-        AHGK: { title: "큰손 미식가", desc: "단가가 큰 식사·배달·이동 지출도 점수를 잘 챙깁니다." },
-        AHGO: { title: "통 크게 먹은 실속파", desc: "한 번 쓸 때 금액은 크지만 합리적 기준을 지키며 시작했습니다." },
-        AHRK: { title: "배달·외식 폭주 기관차", desc: "큼직한 먹거리·이동 지출과 낮은 점수가 겹쳐 조절이 필요합니다." },
-        AHRO: { title: "한 방에 휘청 지갑", desc: "큰 금액 결제로 시작부터 소비 점수가 낮게 잡혔습니다." },
-        CLGK: { title: "생활비 철벽 수호자", desc: "쇼핑·생활 지출을 알뜰하게 관리하며 꾸준히 쌓고 있습니다." },
-        CLGO: { title: "깔끔한 생활 시작러", desc: "생활·쇼핑 지출 위주로 차분하게 좋은 점수를 내고 있습니다." },
-        CLRK: { title: "장바구니 유혹 주의보", desc: "소소한 생활·쇼핑 지출이 쌓이며 주의 판정이 잦습니다." },
-        CLRO: { title: "반짝 쇼핑 흔들림러", desc: "생활·쇼핑 소비에서 합리성 점수가 살짝 흔들리는 초반입니다." },
-        CHGK: { title: "계획형 큰손 살림꾼", desc: "단가가 큰 쇼핑·생활 지출도 점수를 방어하며 꾸준히 기록합니다." },
-        CHGO: { title: "결단력 있는 큰돈 구매자", desc: "큰 금액을 썼지만 합리성 점수를 높게 지켜낸 실속형입니다." },
-        CHRK: { title: "고액 플렉스 경보러", desc: "큰 금액의 쇼핑·생활 소비와 낮은 점수가 겹쳐 주의가 필요합니다." },
-        CHRO: { title: "과감한 첫 대형 지출러", desc: "초반부터 큰 금액 결제로 과소비 경고가 뜬 상태입니다." }
-    };
 
     function computeSpendingMBTI(history) {
         if (!Array.isArray(history) || history.length === 0) {
@@ -741,52 +933,71 @@
             desc: `${info.desc} (건당 평균 ${Math.round(avgAmount).toLocaleString("ko-KR")}원 · 평균 ${avgScore.toFixed(0)}점)`
         };
     }
-    function getPiggyTotal() {
-        return Number(localStorage.getItem(PIGGY_KEY) || 0);
+
+    function renderMbtiTab() {
+        const history = getHistory();
+        const mbti = computeSpendingMBTI(history);
+        document.getElementById('mbtiContent').innerHTML = `
+            <div class="mbti-hero">
+                <div class="mbti-code">${escapeHTML(mbti.code)}</div>
+                <div class="mbti-name">${escapeHTML(mbti.title)}</div>
+                <p class="mbti-desc">${escapeHTML(mbti.desc)}</p>
+            </div>
+        `;
     }
 
-    function depositPiggy(amount) {
-        const next = getPiggyTotal() + amount;
-        localStorage.setItem(PIGGY_KEY, String(next));
-        refreshAllUI();
+    function openMbtiGuideModal() {
+        const currentCode = computeSpendingMBTI(getHistory()).code;
+        const bodyEl = document.getElementById('mbtiGuideBody');
+
+        const typesHtml = Object.entries(NEW_SPENDING_TYPES).map(([code, info]) => {
+            const isCurrent = code === currentCode;
+            return `
+                <div class="mbti-type-item ${isCurrent ? 'current' : ''}">
+                    <div class="mbti-type-head">
+                        <span class="mbti-type-tag">${code}</span>
+                        <strong style="font-size:13px;">${escapeHTML(info.title)}</strong>
+                        ${isCurrent ? `<span class="pill" style="padding:2px 8px; font-size:11px;">내 현재 유형</span>` : ''}
+                    </div>
+                    <div class="mbti-type-desc">${escapeHTML(info.desc)}</div>
+                </div>
+            `;
+        }).join('');
+
+        bodyEl.innerHTML = `
+            <p style="font-size:12.5px; color:#334155; margin:0 0 10px; line-height:1.5;">
+                가계부에 기록된 결제 데이터를 <strong>4가지 기준</strong>으로 조합해 총 16가지 소비 유형으로 분류합니다.
+            </p>
+            <div class="axis-grid">
+                <div class="axis-box">
+                    <strong>1자리: 주 지출 영역</strong>
+                    <b>A</b>: 식비·배달·카페·교통 50% 이상<br>
+                    <b>C</b>: 쇼핑·생활·기타 중심
+                </div>
+                <div class="axis-box">
+                    <strong>2자리: 건당 평균 금액</strong>
+                    <b>H</b>: 건당 평균 2만 원 이상<br>
+                    <b>L</b>: 건당 평균 2만 원 미만
+                </div>
+                <div class="axis-box">
+                    <strong>3자리: 소비 합리성 점수</strong>
+                    <b>G</b>: 평균 점수 75점 이상<br>
+                    <b>R</b>: 평균 점수 75점 미만
+                </div>
+                <div class="axis-box">
+                    <strong>4자리: 가계부 기록 누적도</strong>
+                    <b>K</b>: 누적 기록 5건 이상<br>
+                    <b>O</b>: 누적 기록 5건 미만
+                </div>
+            </div>
+            <div style="font-size:13px; font-weight:800; margin-bottom:8px;">📋 전체 16가지 소비 MBTI 유형</div>
+            ${typesHtml}
+        `;
+        document.getElementById('mbtiGuideModal').style.display = 'flex';
     }
 
-    function resetPiggy() {
-        localStorage.setItem(PIGGY_KEY, "0");
-        refreshAllUI();
-    }
-
-    function getBadStreak(history) {
-        let streak = 0;
-        for (let i = history.length - 1; i >= 0; i--) {
-            const st = String(history[i].stamp || "");
-            if (st === "주의" || st === "과소비") streak++;
-            else break;
-        }
-        return streak;
-    }
-
-    function checkConsciencePiggyTrigger(latest, history) {
-        if (!latest) return;
-        const streak = getBadStreak(history);
-        const lowScore = Number(latest.score || 100) < 50;
-        if (lowScore || streak >= 3) {
-            const reason = lowScore
-                ? `이번 소비 점수가 ${latest.score}점(50점 미만)으로 측정되었습니다! 양심에 찔린다면 5,000원을 비상금 계좌로 이체하고 기록하세요.`
-                : `'주의/과소비' 판정을 연속 ${streak}회 받았습니다! 지갑 브레이크를 위해 5,000원을 양심 저금통에 넣어보세요.`;
-            document.getElementById('piggyModalReason').textContent = reason;
-            document.getElementById('piggyModal').style.display = 'flex';
-        }
-    }
-
-    function confirmPiggyPenalty() {
-        depositPiggy(5000);
-        closePiggyModal();
-        alert("🐷 5,000원이 양심 저금통에 기록되었습니다! 실제 계좌 이체도 잊지 마세요!");
-    }
-
-    function closePiggyModal() {
-        document.getElementById('piggyModal').style.display = 'none';
+    function closeMbtiGuideModal() {
+        document.getElementById('mbtiGuideModal').style.display = 'none';
     }
 
     function saveNickname() {
@@ -811,153 +1022,97 @@
     }
 
     function decodeShareString(str) {
-        let code = str.trim();
-        if (code.includes("share=")) {
-            code = code.split("share=")[1].split("&")[0];
+        try {
+            let code = str.trim();
+            if (code.includes('share=')) {
+                const urlObj = new URL(code);
+                code = urlObj.searchParams.get('share') || code;
+            }
+            return JSON.parse(decodeURIComponent(escape(atob(code))));
+        } catch (e) {
+            return null;
         }
-        return JSON.parse(decodeURIComponent(escape(atob(code))));
     }
 
     function copyShareLink() {
         const payload = buildMySharePayload();
         const encoded = encodeShareString(payload);
-        const shareUrl = `${window.location.origin}${window.location.pathname}?share=${encoded}`;
-        navigator.clipboard.writeText(shareUrl).then(() => {
-            alert(`단톡방 공유 링크가 복사되었습니다!\n[${payload.nick} · 평균 ${payload.avgScore}점 · ${payload.mbti}]\n카톡방에 붙여넣어 친구들과 점수를 겨뤄보세요!`);
-        }).catch(() => {
+        const shareUrl = `${window.location.origin}${window.location.pathname}?share=${encodeURIComponent(encoded)}`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(shareUrl)
+                .then(() => alert("단톡방 공유 링크가 복사되었습니다! 친구에게 붙여넣기 해보세요."))
+                .catch(() => prompt("아래 링크를 복사해 단톡방에 공유하세요:", shareUrl));
+        } else {
             prompt("아래 링크를 복사해 단톡방에 공유하세요:", shareUrl);
-        });
+        }
+    }
+
+    function getFriends() {
+        const raw = localStorage.getItem(FRIENDS_KEY);
+        return raw ? JSON.parse(raw) : [];
+    }
+
+    function saveFriendRecord(friendObj) {
+        if (!friendObj || !friendObj.nick) return false;
+        const friends = getFriends();
+        const idx = friends.findIndex(f => f.nick === friendObj.nick);
+        if (idx >= 0) friends[idx] = friendObj;
+        else friends.push(friendObj);
+        localStorage.setItem(FRIENDS_KEY, JSON.stringify(friends));
+        return true;
     }
 
     function importFriendFromURL() {
         const params = new URLSearchParams(window.location.search);
-        const shared = params.get("share");
-        if (!shared) return;
-        try {
-            const friend = decodeShareString(shared);
-            saveFriendRecord(friend);
+        const raw = params.get('share');
+        if (!raw) return;
+        const parsed = decodeShareString(raw);
+        if (parsed && saveFriendRecord(parsed)) {
             window.history.replaceState({}, document.title, window.location.pathname);
-        } catch (e) {
-            console.warn("공유 코드 파싱 실패", e);
         }
     }
 
     function addFriendFromInput() {
-        const raw = document.getElementById('friendCodeInput').value;
-        if (!raw.trim()) return;
-        try {
-            const friend = decodeShareString(raw);
-            saveFriendRecord(friend);
-            document.getElementById('friendCodeInput').value = "";
-            refreshAllUI();
-            alert(`'${friend.nick}'님이 랭킹보드에 추가되었습니다!`);
-        } catch (e) {
-            alert("올바른 공유 링크나 코드가 아닙니다.");
+        const inputEl = document.getElementById('friendCodeInput');
+        const parsed = decodeShareString(inputEl.value);
+        if (!parsed || !saveFriendRecord(parsed)) {
+            alert("올바른 공유 링크 또는 코드를 입력해 주세요.");
+            return;
         }
+        inputEl.value = '';
+        refreshAllUI();
+        alert(`${parsed.nick}님이 랭킹에 추가되었습니다!`);
     }
 
-    function saveFriendRecord(friend) {
-        if (!friend || !friend.nick) return;
-        const list = JSON.parse(localStorage.getItem(FRIENDS_KEY) || "[]");
-        const filtered = list.filter(f => f.nick !== friend.nick);
-        filtered.push(friend);
-        localStorage.setItem(FRIENDS_KEY, JSON.stringify(filtered));
+    function renderRankingTab() {
+        const me = { ...buildMySharePayload(), isMe: true };
+        const friends = getFriends().map(f => ({ ...f, isMe: false }));
+        const all = [me, ...friends].sort((a, b) => (b.avgScore - a.avgScore) || (a.total - b.total));
+
+        const listEl = document.getElementById('rankingList');
+        listEl.innerHTML = all.map((person, idx) => `
+            <div class="rank-row ${person.isMe ? 'me' : ''}">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <span class="rank-badge">${idx + 1}위</span>
+                    <div>
+                        <div style="font-weight:800; font-size:14px;">
+                            ${escapeHTML(person.nick)} ${person.isMe ? '<span class="mini-tag" style="background:#dbeafe; color:#1d4ed8;">나</span>' : ''}
+                        </div>
+                        <div style="font-size:11.5px; color:var(--muted);">
+                            유형 ${escapeHTML(person.mbti || 'NONE')} · ${Number(person.count || 0)}건 · 총 ${Number(person.total || 0).toLocaleString('ko-KR')}원
+                        </div>
+                    </div>
+                </div>
+                <div style="font-weight:900; font-size:15px; color:var(--primary);">${Number(person.avgScore || 0)}점</div>
+            </div>
+        `).join('');
     }
 
     function refreshAllUI() {
-        const history = getHistory();
-        const count = history.length;
-        const total = history.reduce((s, r) => s + Number(r.amount || 0), 0);
-        const avgScore = count > 0
-            ? Math.round(history.reduce((s, r) => s + Number(r.score || 0), 0) / count)
-            : 0;
-
-        const piggy = getPiggyTotal();
-        document.getElementById('headerPiggyBadge').textContent = `🐷 양심 저금통 ${piggy.toLocaleString('ko-KR')}원`;
-        document.getElementById('piggyTotalText').textContent = `누적 저금액: ${piggy.toLocaleString('ko-KR')}원`;
-        document.getElementById('streakStatusText').textContent = `현재 연속 주의/과소비: ${getBadStreak(history)}회`;
-
-        document.getElementById('kpiCount').textContent = `${count}건`;
-        document.getElementById('kpiTotal').textContent = `${total.toLocaleString('ko-KR')}원`;
-        document.getElementById('kpiScore').textContent = `${avgScore}점`;
-
-        const catTotals = {};
-        CATEGORIES.forEach(c => catTotals[c] = 0);
-        history.forEach(r => {
-            const c = CATEGORIES.includes(r.category) ? r.category : "기타";
-            catTotals[c] += Number(r.amount || 0);
-        });
-
-        let barHtml = '<div class="bar-wrap">';
-        let textHtml = '';
-        CATEGORIES.forEach(c => {
-            const amt = catTotals[c];
-            if (amt > 0 && total > 0) {
-                const pct = ((amt / total) * 100).toFixed(1);
-                barHtml += `<div class="bar-seg ${CAT_CLASS[c]}" style="width:${pct}%"></div>`;
-                textHtml += `<div>• <strong>${c}</strong>: ${amt.toLocaleString('ko-KR')}원 (${pct}%)</div>`;
-            }
-        });
-        barHtml += '</div>';
-        document.getElementById('categoryBarArea').innerHTML = count > 0 ? barHtml : '';
-        document.getElementById('categoryTextArea').innerHTML = count > 0
-            ? textHtml
-            : '<div style="color:var(--muted); font-size:13px;">내역을 등록하면 카테고리별 지출 비율이 자동으로 계산됩니다.</div>';
-
-        const ledgerEl = document.getElementById('ledgerList');
-        if (count === 0) {
-            ledgerEl.innerHTML = '<div style="color:var(--muted); font-size:13px;">아직 등록된 가계부 내역이 없습니다.</div>';
-        } else {
-            ledgerEl.innerHTML = [...history].reverse().map(item => `
-                <div class="ledger-item">
-                    <div>
-                        <strong>${item.merchant}</strong>
-                        <span style="font-size:11px; color:var(--primary);">[${item.source_type || '영수증'} · ${item.category}]</span>
-                        <div class="ledger-meta">결제일 ${item.date} · 올린 날 ${item.uploaded_at || item.date}</div>
-                        <div class="ledger-meta">${item.items_summary || '-'} · ${item.score}점(${item.stamp})</div>
-                    </div>
-                    <div style="text-align:right; white-space:nowrap;">
-                        <div style="font-weight:800;">${Number(item.amount).toLocaleString('ko-KR')}원</div>
-                        <button style="border:none; background:none; color:#94a3b8; font-size:11px; cursor:pointer;" onclick="deleteLedgerItem(${item.id})">삭제</button>
-                    </div>
-                </div>
-            `).join('');
-        }
-
-        const mbti = computeSpendingMBTI(history);
-        document.getElementById('mbtiContent').innerHTML = `
-            <div class="mbti-hero">
-                <div class="mbti-code">${mbti.code}</div>
-                <div class="mbti-name">${mbti.title}</div>
-                <p class="mbti-desc">${mbti.desc}</p>
-            </div>
-        `;
-
-        const me = buildMySharePayload();
-        const friends = JSON.parse(localStorage.getItem(FRIENDS_KEY) || "[]");
-        const board = [
-            { ...me, isMe: true },
-            ...friends.map(f => ({ ...f, isMe: false }))
-        ].sort((a, b) => b.avgScore - a.avgScore);
-
-        document.getElementById('rankingList').innerHTML = board.map((u, idx) => {
-            const rankIcon = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `${idx + 1}위`;
-            const coffeeTag = (board.length > 1 && idx === board.length - 1) ? " ☕ 이번 주 커피 쏠 후보!" : "";
-            return `
-                <div class="rank-row ${u.isMe ? 'me' : ''}">
-                    <div style="display:flex; align-items:center; gap:10px;">
-                        <span class="rank-badge">${rankIcon}</span>
-                        <div>
-                            <strong>${u.nick}${u.isMe ? ' (나)' : ''}</strong>
-                            <div style="font-size:11px; color:var(--muted);">MBTI: ${u.mbti} · ${u.count}건 · ${Number(u.total || 0).toLocaleString('ko-KR')}원${coffeeTag}</div>
-                        </div>
-                    </div>
-                    <div style="font-weight:900; color:var(--primary); font-size:15px;">${u.avgScore}점</div>
-                </div>
-            `;
-        }).join('');
+        renderLedgerTab();
+        renderMbtiTab();
+        renderRankingTab();
     }
 </script>
 </body>
 </html>
-
