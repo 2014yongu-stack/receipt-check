@@ -182,6 +182,27 @@
             padding: 2px 7px;
             border-radius: 999px;
         }
+        .preview-remove-btn {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            width: 24px;
+            height: 24px;
+            border: none;
+            border-radius: 50%;
+            background: rgba(15, 23, 42, 0.8);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 800;
+            line-height: 1;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .preview-remove-btn:hover {
+            background: var(--danger);
+        }
 
         .btn {
             border: none;
@@ -309,7 +330,6 @@
         .mbti-name { font-size: 18px; font-weight: 800; margin: 6px 0 8px; }
         .mbti-desc { font-size: 13px; color: #e0e7ff; line-height: 1.5; margin: 0; }
 
-        /* 다중 방 전환 칩 목록 */
         .room-switcher-wrap {
             margin-bottom: 12px;
         }
@@ -603,13 +623,8 @@
 
             <input type="text" id="nicknameInput" class="input-inline" placeholder="내 닉네임 입력 (예: 청주대 알뜰왕)" onchange="saveNickname()">
 
-            <!-- 내가 참여 중인 방 목록 전환 바 -->
             <div id="myRoomSwitcher"></div>
-
-            <!-- 현재 선택된 방 배너 -->
             <div id="activeRoomArea"></div>
-
-            <!-- 현재 방 랭킹 목록 -->
             <div id="rankingList" style="margin-bottom:16px;"></div>
 
             <div class="room-box">
@@ -731,6 +746,15 @@
         renderPreviewGrid();
     }
 
+    function removePreviewFile(idx) {
+        selectedFiles = selectedFiles.filter((_, i) => i !== idx);
+        if (selectedFiles.length === 0) {
+            resetScanUI();
+            return;
+        }
+        renderPreviewGrid();
+    }
+
     function renderPreviewGrid() {
         const grid = document.getElementById('previewGrid');
         grid.innerHTML = '';
@@ -743,6 +767,7 @@
                 div.className = 'preview-item';
                 div.innerHTML = `
                     <span class="preview-order">${idx + 1}번 캡처</span>
+                    <button type="button" class="preview-remove-btn" title="이 사진 삭제" onclick="removePreviewFile(${idx})">✕</button>
                     <img src="${e.target.result}" alt="영수증 ${idx + 1}">
                 `;
                 grid.appendChild(div);
@@ -1048,7 +1073,6 @@
         document.getElementById('mbtiGuideModal').style.display = 'none';
     }
 
-    /* ===== 다중 단톡방 관리 로직 ===== */
     function getJoinedRooms() {
         try {
             const raw = localStorage.getItem(JOINED_ROOMS_KEY);
