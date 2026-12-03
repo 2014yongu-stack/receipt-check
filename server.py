@@ -2,6 +2,8 @@ from datetime import date, datetime
 import io
 import os
 from pathlib import Path
+import random
+import string
 from typing import Any, Iterator, Literal
 
 from dotenv import load_dotenv
@@ -44,6 +46,9 @@ CATEGORY_KEYWORDS: dict[str, list[str]] = {
 
 app = FastAPI()
 
+# 단톡방 데이터 저장소 (방 코드별 참여자 점수/지출 저장)
+ROOMS_STORE: dict[str, dict[str, Any]] = {}
+
 
 class ReceiptItem(BaseModel):
     date: str = Field(description="결제일 또는 이체일 YYYY-MM-DD (없으면 오늘 날짜)")
@@ -66,6 +71,21 @@ class MultiReceiptResponse(BaseModel):
     items: list[ReceiptItem] = Field(
         description="동일 주문 분할 캡처는 1건으로 합치고, 서로 다른 거래(예: 배달 + 택시)는 각각 분리한 개별 지출 목록"
     )
+
+
+class CreateRoomRequest(BaseModel):
+    room_name: str = Field(default="우리 단톡방 절약방", description="방 이름")
+    nickname: str = Field(default="방장", description="방장 닉네임")
+    score: float = Field(default=0, description="방장 평균 소비점수")
+    total_amount: int = Field(default=0, description="방장 총 지출액")
+    count: int = Field(default=0, description="방장 기록 건수")
+
+
+class SyncMemberRequest(BaseModel):
+    nickname: str = Field(description="참여자 닉네임")
+    score: float = Field(default=0, description="평균 소비점수")
+    total_amount: int = Field(default=0, description="총 지출액")
+    count: int = Field(default=0, description="기록 건수")
 
 
 def clean_text(raw_text: str, *, mode: str = "keep") -> str:
@@ -171,6 +191,22 @@ def prepare_image(raw_bytes: bytes) -> Image.Image:
     return img
 
 
+def generate_room_code() -> str:
+    """중복 없는 6자리 방 초대 코드 생성"""
+    chars = string.ascii_uppercase + string.digits
+    while True:
+        code = "".join(random.choices(chars, k=6))
+        if code not in ROOMS_STORE:
+            return code
+
+
+def get_sorted_members(room: dict[str, Any]) -> list[dict[str, Any]]:
+    """소비점수 높은 순(동점 시 지출액 적은 순) 정렬"""
+    members = list(room.get("members", {}).values())
+    members.sort(key=lambda m: (-float(m.get("score", 0)), int(m.get("total_amount", 0))))
+    return members
+
+
 @app.get("/", response_class=HTMLResponse)
 async def home():
     html_path = Path(__file__).parent / "index.html"
@@ -234,6 +270,70 @@ async def analyze(files: list[UploadFile] = File(...)):
             continue
 
     raise HTTPException(status_code=500, detail=f"분석 실패 -> {last_error}")
+
+
+@app.post("/rooms")
+async def create_room(req: CreateRoomRequest):
+    """새 단톡방 생성 및 방장 등록"""
+    room_code = generate_room_code()
+    clean_room_name = clean_text(req.room_name) or "단톡방 소비 방어전"
+    clean_nick = clean_text(req.nickname) or "나(본인)"
+
+    ROOMS_STORE[room_code] = {
+        "room_code": room_code,
+        "room_name": clean_room_name,
+        "members": {
+            clean_nick: {
+                "nickname": clean_nick,
+                "score": round(float(req.score), 1),
+                "total_amount": int(req.total_amount),
+                "count": int(req.count),
+                "updated_at": datetime.now().strftime("%H:%M"),
+            }
+        },
+    }
+    return {
+        "room_code": room_code,
+        "room_name": clean_room_name,
+        "members": get_sorted_members(ROOMS_STORE[room_code]),
+    }
+
+
+@app.get("/rooms/{room_code}")
+async def get_room(room_code: str):
+    """방 코드로 방 정보 및 참여자 랭킹 조회"""
+    code = room_code.strip().upper()
+    room = ROOMS_STORE.get(code)
+    if not room:
+        raise HTTPException(status_code=404, detail="존재하지 않는 방 코드입니다.")
+    return {
+        "room_code": room["room_code"],
+        "room_name": room["room_name"],
+        "members": get_sorted_members(room),
+    }
+
+
+@app.post("/rooms/{room_code}/sync")
+async def sync_room_member(room_code: str, req: SyncMemberRequest):
+    """방 참여자 점수 및 지출 내역 업데이트"""
+    code = room_code.strip().upper()
+    room = ROOMS_STORE.get(code)
+    if not room:
+        raise HTTPException(status_code=404, detail="존재하지 않는 방 코드입니다.")
+
+    clean_nick = clean_text(req.nickname) or "익명"
+    room["members"][clean_nick] = {
+        "nickname": clean_nick,
+        "score": round(float(req.score), 1),
+        "total_amount": int(req.total_amount),
+        "count": int(req.count),
+        "updated_at": datetime.now().strftime("%H:%M"),
+    }
+    return {
+        "room_code": room["room_code"],
+        "room_name": room["room_name"],
+        "members": get_sorted_members(room),
+    }
 
 
 def run_cli_demo() -> None:
