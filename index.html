@@ -100,7 +100,6 @@
             gap: 8px;
         }
 
-        /* 물음표 네모 박스 버튼 */
         .help-square-btn {
             width: 28px;
             height: 28px;
@@ -310,6 +309,34 @@
         .mbti-name { font-size: 18px; font-weight: 800; margin: 6px 0 8px; }
         .mbti-desc { font-size: 13px; color: #e0e7ff; line-height: 1.5; margin: 0; }
 
+        .room-box {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 14px;
+            margin-bottom: 14px;
+        }
+        .room-banner {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 12px;
+        }
+        .room-code-badge {
+            background: var(--primary);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-radius: 999px;
+            letter-spacing: 1px;
+        }
+
         .rank-row {
             display: flex;
             justify-content: space-between;
@@ -319,9 +346,10 @@
             background: #f8fafc;
             border: 1px solid var(--border);
             margin-bottom: 8px;
+            gap: 8px;
         }
         .rank-row.me { border-color: var(--primary); background: #eff6ff; }
-        .rank-badge { font-weight: 900; font-size: 15px; width: 32px; }
+        .rank-badge { font-weight: 900; font-size: 15px; width: 32px; flex-shrink: 0; }
         .input-inline {
             width: 100%;
             padding: 10px 12px;
@@ -329,9 +357,9 @@
             border-radius: 10px;
             font-size: 13px;
             margin-bottom: 8px;
+            background: #fff;
         }
 
-        /* 소비 MBTI 설명 모달 */
         .modal-backdrop {
             display: none;
             position: fixed;
@@ -523,14 +551,28 @@
     <!-- 4. 단톡방 랭킹 탭 -->
     <div id="tab-social" class="tab-panel">
         <div class="card">
-            <div class="card-title"><span>🏆 우리 단톡방 소비 방어전 랭킹</span></div>
-            <input type="text" id="nicknameInput" class="input-inline" placeholder="내 닉네임 입력 (예: 청주대 알뜰왕)" onchange="saveNickname()">
-            <button class="btn btn-primary" style="margin-bottom:14px;" onclick="copyShareLink()">단톡방 공유 링크 복사하기 🔗</button>
+            <div class="card-title">
+                <span>🏆 우리 단톡방 소비 방어전 랭킹</span>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="refreshCurrentRoom(true)">새로고침</button>
+            </div>
 
-            <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">친구가 보낸 공유 링크나 코드를 붙여넣어 랭킹에 추가하세요:</div>
-            <div style="display:flex; gap:6px; margin-bottom:16px;">
-                <input type="text" id="friendCodeInput" class="input-inline" style="margin-bottom:0;" placeholder="공유 링크 또는 코드 붙여넣기">
-                <button class="btn btn-secondary btn-sm" style="white-space:nowrap;" onclick="addFriendFromInput()">친구 추가</button>
+            <input type="text" id="nicknameInput" class="input-inline" placeholder="내 닉네임 입력 (예: 청주대 알뜰왕)" onchange="saveNickname()">
+
+            <div id="activeRoomArea"></div>
+
+            <div class="room-box">
+                <div style="font-size:13px; font-weight:800; margin-bottom:8px;">🏠 새 단톡방 만들기</div>
+                <input type="text" id="roomNameInput" class="input-inline" placeholder="방 이름 입력 (예: 우리 단톡방 절약 챌린지)">
+                <button class="btn btn-primary" onclick="createNewRoom()">방 만들고 초대 링크 생성 ✨</button>
+            </div>
+
+            <div class="room-box" style="margin-bottom:14px;">
+                <div style="font-size:13px; font-weight:800; margin-bottom:6px;">🎟️ 초대 링크 또는 방 코드로 입장</div>
+                <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">친구가 보낸 초대 링크나 6자리 방 코드를 입력하세요:</div>
+                <div style="display:flex; gap:6px;">
+                    <input type="text" id="friendCodeInput" class="input-inline" style="margin-bottom:0;" placeholder="예: https://.../ ?room=A1B2C3 또는 A1B2C3">
+                    <button class="btn btn-secondary btn-sm" style="white-space:nowrap;" onclick="addFriendFromInput()">방 입장</button>
+                </div>
             </div>
 
             <div id="rankingList"></div>
@@ -552,9 +594,12 @@
 
 <script>
     let selectedFiles = [];
+    let currentRoomData = null;
+
     const STORAGE_KEY = 'smart_ledger_history_v2';
     const FRIENDS_KEY = 'smart_ledger_friends_v2';
     const NICK_KEY = 'smart_ledger_nick_v2';
+    const ROOM_KEY = 'smart_ledger_current_room_v1';
 
     const CATEGORIES = ["식비", "배달", "카페/간식", "교통", "쇼핑/생활", "기타"];
     const CAT_CLASS = {
@@ -585,10 +630,10 @@
         CHRO: { title: "과감한 첫 대형 지출러", desc: "초반부터 큰 금액 결제로 과소비 경고가 뜬 상태입니다." }
     };
 
-    window.onload = function() {
+    window.onload = async function() {
         const savedNick = localStorage.getItem(NICK_KEY) || "나(본인)";
         document.getElementById('nicknameInput').value = savedNick;
-        importFriendFromURL();
+        await importFriendFromURL();
         refreshAllUI();
     };
 
@@ -600,14 +645,14 @@
         return `${y}-${m}-${d}`;
     }
 
-function escapeHTML(str) {
-    return String(str ?? "")
-        .replace(/&/g, "&" + "amp;")
-        .replace(/</g, "&" + "lt;")
-        .replace(/>/g, "&" + "gt;")
-        .replace(/"/g, "&" + "quot;")
-        .replace(/'/g, "&" + "#39;");
-}
+    function escapeHTML(str) {
+        return String(str ?? "")
+            .replace(/&/g, "&" + "amp;")
+            .replace(/</g, "&" + "lt;")
+            .replace(/>/g, "&" + "gt;")
+            .replace(/"/g, "&" + "quot;")
+            .replace(/'/g, "&" + "#39;");
+    }
 
     function switchTab(tabName, btnEl) {
         document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
@@ -615,6 +660,9 @@ function escapeHTML(str) {
         document.getElementById('tab-' + tabName).classList.add('active');
         btnEl.classList.add('active');
         refreshAllUI();
+        if (tabName === 'social') {
+            refreshCurrentRoom(false);
+        }
     }
 
     function handleFileSelect(event) {
@@ -711,6 +759,7 @@ function escapeHTML(str) {
 
             renderScanResults(savedEntries, uploadedDate);
             refreshAllUI();
+            await syncScoreToCurrentRoom();
         } catch (e) {
             alert("분석 중 오류: " + e.message);
             resetScanUI();
@@ -781,7 +830,17 @@ function escapeHTML(str) {
         return parsed;
     }
 
-    function deleteLedgerItem(id) {
+    function getMyStats() {
+        const history = getHistory();
+        const count = history.length;
+        const total = history.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+        const avgScore = count > 0
+            ? Math.round(history.reduce((sum, item) => sum + Number(item.score || 0), 0) / count)
+            : 0;
+        return { count, total, avgScore };
+    }
+
+    async function deleteLedgerItem(id) {
         const history = getHistory();
         const target = history.find(item => String(item.id) === String(id));
         const label = target
@@ -792,21 +851,19 @@ function escapeHTML(str) {
         const next = history.filter(item => String(item.id) !== String(id));
         localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
         refreshAllUI();
+        await syncScoreToCurrentRoom();
     }
 
-    function clearAllHistory() {
+    async function clearAllHistory() {
         if (!confirm("저장된 가계부 내역을 모두 초기화할까요?")) return;
         localStorage.removeItem(STORAGE_KEY);
         refreshAllUI();
+        await syncScoreToCurrentRoom();
     }
 
     function renderLedgerTab() {
         const history = getHistory();
-        const count = history.length;
-        const total = history.reduce((sum, item) => sum + Number(item.amount || 0), 0);
-        const avgScore = count > 0
-            ? Math.round(history.reduce((sum, item) => sum + Number(item.score || 0), 0) / count)
-            : 0;
+        const { count, total, avgScore } = getMyStats();
 
         document.getElementById('kpiCount').textContent = `${count}건`;
         document.getElementById('kpiTotal').textContent = `${total.toLocaleString('ko-KR')}원`;
@@ -830,169 +887,109 @@ function escapeHTML(str) {
                 .filter(c => catSums[c] > 0)
                 .map(c => {
                     const pct = ((catSums[c] / total) * 100).toFixed(1);
-                    return `<div class="bar-seg ${CAT_CLASS[c]}" style="width:${pct}%" title="${c}: ${pct}%"></div>`;
+                    return `<div class="bar-seg ${CAT_CLASS[c]}" style="width:${pct}%" title="${escapeHTML(c)}: ${pct}%"></div>`;
                 }).join('');
+            barArea.innerHTML = `<div class="bar-wrap">${segments}</div>`;
 
-            const labels = CATEGORIES
+            const summaryLines = CATEGORIES
                 .filter(c => catSums[c] > 0)
                 .map(c => {
-                    const pct = Math.round((catSums[c] / total) * 100);
-                    return `• <strong>${c}</strong>: ${catSums[c].toLocaleString('ko-KR')}원 (${pct}%)`;
-                }).join('<br>');
-
-            barArea.innerHTML = `<div class="bar-wrap">${segments}</div>`;
-            textArea.innerHTML = labels;
+                    const pct = ((catSums[c] / total) * 100).toFixed(1);
+                    return `• <strong>${escapeHTML(c)}</strong>: ${catSums[c].toLocaleString('ko-KR')}원 (${pct}%)`;
+                });
+            textArea.innerHTML = summaryLines.join('<br>');
         }
 
         const listEl = document.getElementById('ledgerList');
         if (count === 0) {
-            listEl.innerHTML = `<div style="color:var(--muted); font-size:13px; padding:12px 0;">아직 기록된 지출 내역이 없습니다.</div>`;
+            listEl.innerHTML = `<div style="color:var(--muted); font-size:13px; text-align:center; padding:18px 0;">아직 기록된 지출 내역이 없습니다.</div>`;
             return;
         }
 
-        const reversed = [...history].reverse();
-        listEl.innerHTML = reversed.map(item => {
+        listEl.innerHTML = [...history].reverse().map(item => {
             const amountStr = Number(item.amount || 0).toLocaleString('ko-KR');
+            const scoreNum = Number(item.score || 0);
+            const catLabel = item.category || '기타';
+            const srcLabel = item.source_type ? `${item.source_type} · ` : '';
             return `
                 <div class="ledger-item">
                     <div class="ledger-info">
                         <div class="ledger-title-row">
-                            <strong>${escapeHTML(item.merchant || '미확인 상호')}</strong>
-                            <span style="font-weight:800; color:var(--primary);">${amountStr}원</span>
-                            <span class="mini-tag">${escapeHTML(item.category || '기타')}</span>
+                            <strong>${escapeHTML(item.merchant)}</strong>
+                            <span class="mini-tag">${escapeHTML(catLabel)}</span>
+                            <span class="mini-tag">${scoreNum}점</span>
                         </div>
                         <div class="ledger-meta">
-                            ${escapeHTML(item.date || '')} · ${escapeHTML(item.items_summary || '')} · ${Number(item.score || 0)}점 (${escapeHTML(item.stamp || '합격')})
+                            ${escapeHTML(srcLabel)}${escapeHTML(item.date || item.uploaded_at || '')} · ${escapeHTML(item.items_summary || '')}
                         </div>
                     </div>
-                    <button type="button" class="btn btn-danger btn-sm" onclick="deleteLedgerItem('${escapeHTML(String(item.id))}')">삭제</button>
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <strong style="white-space:nowrap;">${amountStr}원</strong>
+                        <button class="btn btn-danger btn-sm" onclick="deleteLedgerItem('${escapeHTML(String(item.id))}')">삭제</button>
+                    </div>
                 </div>
             `;
         }).join('');
     }
 
-    function exportCSV() {
-        const history = getHistory();
-        if (history.length === 0) {
-            alert("내보낼 가계부 내역이 없습니다.");
-            return;
-        }
-        const header = ["결제일", "올린날짜", "출처", "상호명/거래처", "품목/거래요약", "카테고리", "결제금액", "합리성점수", "판정"];
-        const rows = history.map(r => [
-            r.date,
-            r.uploaded_at || r.date,
-            r.source_type || "영수증",
-            `"${String(r.merchant).replace(/"/g, '""')}"`,
-            `"${String(r.items_summary || '').replace(/"/g, '""')}"`,
-            r.category,
-            r.amount,
-            r.score,
-            r.stamp
-        ].join(","));
-        const csvContent = "\uFEFF" + [header.join(","), ...rows].join("\n");
-        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `AI_스마트가계부_${getTodayISO()}.csv`;
-        a.click();
-        URL.revokeObjectURL(url);
-    }
+    function computeMbtiCode(history) {
+        if (!history || history.length === 0) return null;
+        const totalAmt = history.reduce((s, x) => s + Number(x.amount || 0), 0);
+        const avgAmt = totalAmt / history.length;
+        const avgScore = history.reduce((s, x) => s + Number(x.score || 0), 0) / history.length;
 
-    function computeSpendingMBTI(history) {
-        if (!Array.isArray(history) || history.length === 0) {
-            return {
-                code: "NONE",
-                title: "첫 영수증을 기다리는 새싹 가계부",
-                desc: "영수증이나 결제 캡처 1장만 등록해도 소비 유형을 자동으로 분석해 드립니다."
-            };
-        }
-
-        const total = history.reduce((sum, item) => sum + Number(item.amount || 0), 0);
-        const avgScore = history.reduce((sum, item) => sum + Number(item.score || 0), 0) / history.length;
-        const avgAmount = total / history.length;
-
-        const activeAmount = history
-            .filter(item => ["식비", "배달", "카페/간식", "교통"].includes(item.category))
-            .reduce((sum, item) => sum + Number(item.amount || 0), 0);
-
-        const code =
-            (total > 0 && activeAmount / total >= 0.5 ? "A" : "C") +
-            (avgAmount >= 20000 ? "H" : "L") +
-            (avgScore >= 75 ? "G" : "R") +
-            (history.length >= 5 ? "K" : "O");
-
-        const info = NEW_SPENDING_TYPES[code] || {
-            title: "균형 잡힌 소비 기록자",
-            desc: "누적된 영수증 데이터를 바탕으로 소비 패턴을 분석했습니다."
-        };
-
-        return {
-            code,
-            title: info.title,
-            desc: `${info.desc} (건당 평균 ${Math.round(avgAmount).toLocaleString("ko-KR")}원 · 평균 ${avgScore.toFixed(0)}점)`
-        };
+        const lifeCount = history.filter(x => x.category === "쇼핑/생활" || x.category === "기타").length;
+        const axis1 = (lifeCount / history.length) >= 0.45 ? "C" : "A";
+        const axis2 = avgAmt >= 20000 ? "H" : "L";
+        const axis3 = avgScore >= 75 ? "G" : "R";
+        const axis4 = history.length >= 4 ? "K" : "O";
+        return `${axis1}${axis2}${axis3}${axis4}`;
     }
 
     function renderMbtiTab() {
         const history = getHistory();
-        const mbti = computeSpendingMBTI(history);
-        document.getElementById('mbtiContent').innerHTML = `
+        const container = document.getElementById('mbtiContent');
+        const code = computeMbtiCode(history);
+
+        if (!code) {
+            container.innerHTML = `<div style="color:var(--muted); font-size:13px; text-align:center; padding:18px 0;">영수증을 등록하면 소비 성향 MBTI가 분석됩니다.</div>`;
+            return;
+        }
+
+        const info = NEW_SPENDING_TYPES[code] || { title: "균형형 소비러", desc: "다양한 소비 패턴을 기록 중입니다." };
+        container.innerHTML = `
             <div class="mbti-hero">
-                <div class="mbti-code">${escapeHTML(mbti.code)}</div>
-                <div class="mbti-name">${escapeHTML(mbti.title)}</div>
-                <p class="mbti-desc">${escapeHTML(mbti.desc)}</p>
+                <div class="mbti-code">${escapeHTML(code)}</div>
+                <div class="mbti-name">${escapeHTML(info.title)}</div>
+                <p class="mbti-desc">${escapeHTML(info.desc)}</p>
             </div>
         `;
     }
 
     function openMbtiGuideModal() {
-        const currentCode = computeSpendingMBTI(getHistory()).code;
-        const bodyEl = document.getElementById('mbtiGuideBody');
-
-        const typesHtml = Object.entries(NEW_SPENDING_TYPES).map(([code, info]) => {
-            const isCurrent = code === currentCode;
+        const currentCode = computeMbtiCode(getHistory());
+        const body = document.getElementById('mbtiGuideBody');
+        const axesHtml = `
+            <div class="axis-grid">
+                <div class="axis-box"><strong>A vs C (소비 영역)</strong>A: 식비·배달·카페·교통 중심<br>C: 쇼핑·생활 비중이 높은 편</div>
+                <div class="axis-box"><strong>L vs H (결제 단가)</strong>L: 건당 평균 2만원 미만 소액<br>H: 건당 평균 2만원 이상 큰손</div>
+                <div class="axis-box"><strong>G vs R (소비 점수)</strong>G: 평균 75점 이상 알뜰·합격권<br>R: 75점 미만 주의·과소비 신호</div>
+                <div class="axis-box"><strong>O vs K (기록 꾸준함)</strong>O: 1~3건 기록한 초반 단계<br>K: 4건 이상 꾸준히 누적 중</div>
+            </div>
+        `;
+        const listHtml = Object.entries(NEW_SPENDING_TYPES).map(([k, v]) => {
+            const isCurr = k === currentCode;
             return `
-                <div class="mbti-type-item ${isCurrent ? 'current' : ''}">
+                <div class="mbti-type-item ${isCurr ? 'current' : ''}">
                     <div class="mbti-type-head">
-                        <span class="mbti-type-tag">${code}</span>
-                        <strong style="font-size:13px;">${escapeHTML(info.title)}</strong>
-                        ${isCurrent ? `<span class="pill" style="padding:2px 8px; font-size:11px;">내 현재 유형</span>` : ''}
+                        <span class="mbti-type-tag">${escapeHTML(k)}</span>
+                        <strong style="font-size:13px;">${escapeHTML(v.title)} ${isCurr ? '(내 유형)' : ''}</strong>
                     </div>
-                    <div class="mbti-type-desc">${escapeHTML(info.desc)}</div>
+                    <div class="mbti-type-desc">${escapeHTML(v.desc)}</div>
                 </div>
             `;
         }).join('');
-
-        bodyEl.innerHTML = `
-            <p style="font-size:12.5px; color:#334155; margin:0 0 10px; line-height:1.5;">
-                가계부에 기록된 결제 데이터를 <strong>4가지 기준</strong>으로 조합해 총 16가지 소비 유형으로 분류합니다.
-            </p>
-            <div class="axis-grid">
-                <div class="axis-box">
-                    <strong>1자리: 주 지출 영역</strong>
-                    <b>A</b>: 식비·배달·카페·교통 50% 이상<br>
-                    <b>C</b>: 쇼핑·생활·기타 중심
-                </div>
-                <div class="axis-box">
-                    <strong>2자리: 건당 평균 금액</strong>
-                    <b>H</b>: 건당 평균 2만 원 이상<br>
-                    <b>L</b>: 건당 평균 2만 원 미만
-                </div>
-                <div class="axis-box">
-                    <strong>3자리: 소비 합리성 점수</strong>
-                    <b>G</b>: 평균 점수 75점 이상<br>
-                    <b>R</b>: 평균 점수 75점 미만
-                </div>
-                <div class="axis-box">
-                    <strong>4자리: 가계부 기록 누적도</strong>
-                    <b>K</b>: 누적 기록 5건 이상<br>
-                    <b>O</b>: 누적 기록 5건 미만
-                </div>
-            </div>
-            <div style="font-size:13px; font-weight:800; margin-bottom:8px;">📋 전체 16가지 소비 MBTI 유형</div>
-            ${typesHtml}
-        `;
+        body.innerHTML = axesHtml + listHtml;
         document.getElementById('mbtiGuideModal').style.display = 'flex';
     }
 
@@ -1003,115 +1000,324 @@ function escapeHTML(str) {
     function saveNickname() {
         const val = document.getElementById('nicknameInput').value.trim() || "나(본인)";
         localStorage.setItem(NICK_KEY, val);
-        refreshAllUI();
+        syncScoreToCurrentRoom();
+        renderRanking();
     }
 
-    function buildMySharePayload() {
-        const history = getHistory();
-        const nick = (localStorage.getItem(NICK_KEY) || "나(본인)").trim();
-        const total = history.reduce((s, r) => s + Number(r.amount || 0), 0);
-        const avgScore = history.length > 0
-            ? Math.round(history.reduce((s, r) => s + Number(r.score || 0), 0) / history.length)
-            : 0;
-        const mbti = computeSpendingMBTI(history).code;
-        return { nick, count: history.length, total, avgScore, mbti };
-    }
-
-    function encodeShareString(obj) {
-        return btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
-    }
-
-    function decodeShareString(str) {
+    function extractRoomCode(rawInput) {
+        const text = String(rawInput || "").trim();
+        if (!text) return "";
         try {
-            let code = str.trim();
-            if (code.includes('share=')) {
-                const urlObj = new URL(code);
-                code = urlObj.searchParams.get('share') || code;
+            const url = new URL(text);
+            const paramRoom = url.searchParams.get("room");
+            if (paramRoom) return paramRoom.trim().toUpperCase();
+        } catch (_) {
+            // 일반 코드 또는 쿼리 문자열일 수 있으므로 아래에서 처리
+        }
+        const match = text.match(/[?&]room=([A-Za-z0-9]{4,12})/i);
+        if (match) return match[1].toUpperCase();
+        const codeOnly = text.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+        return codeOnly;
+    }
+
+    async function createNewRoom() {
+        const nick = document.getElementById('nicknameInput').value.trim() || "나(본인)";
+        const roomNameInput = document.getElementById('roomNameInput');
+        const roomName = (roomNameInput ? roomNameInput.value.trim() : "") || `${nick}의 소비 방어전`;
+        const stats = getMyStats();
+
+        localStorage.setItem(NICK_KEY, nick);
+
+        try {
+            const res = await fetch("/rooms", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    room_name: roomName,
+                    nickname: nick,
+                    score: stats.avgScore,
+                    total_amount: stats.total,
+                    count: stats.count
+                })
+            });
+            if (!res.ok) {
+                const err = await res.json();
+                throw new Error(err.detail || "방 생성 실패");
             }
-            return JSON.parse(decodeURIComponent(escape(atob(code))));
+            const data = await res.json();
+            currentRoomData = data;
+            localStorage.setItem(ROOM_KEY, data.room_code);
+            renderRoomBanner();
+            renderRanking();
+            await copyShareLink();
         } catch (e) {
-            return null;
+            alert("방 만들기 오류: " + e.message);
         }
     }
 
-    function copyShareLink() {
-        const payload = buildMySharePayload();
-        const encoded = encodeShareString(payload);
-        const shareUrl = `${window.location.origin}${window.location.pathname}?share=${encodeURIComponent(encoded)}`;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(shareUrl)
-                .then(() => alert("단톡방 공유 링크가 복사되었습니다! 친구에게 붙여넣기 해보세요."))
-                .catch(() => prompt("아래 링크를 복사해 단톡방에 공유하세요:", shareUrl));
-        } else {
-            prompt("아래 링크를 복사해 단톡방에 공유하세요:", shareUrl);
+    async function joinRoomByCode(code) {
+        const cleanCode = extractRoomCode(code);
+        if (!cleanCode) return false;
+
+        const nick = document.getElementById('nicknameInput').value.trim() || "나(본인)";
+        const stats = getMyStats();
+
+        try {
+            const syncRes = await fetch(`/rooms/${encodeURIComponent(cleanCode)}/sync`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    nickname: nick,
+                    score: stats.avgScore,
+                    total_amount: stats.total,
+                    count: stats.count
+                })
+            });
+            if (!syncRes.ok) {
+                const err = await syncRes.json();
+                throw new Error(err.detail || "존재하지 않는 방입니다.");
+            }
+            const data = await syncRes.json();
+            currentRoomData = data;
+            localStorage.setItem(ROOM_KEY, data.room_code);
+            renderRoomBanner();
+            renderRanking();
+            return true;
+        } catch (e) {
+            alert("방 입장 오류: " + e.message);
+            return false;
         }
     }
 
-    function getFriends() {
-        const raw = localStorage.getItem(FRIENDS_KEY);
-        return raw ? JSON.parse(raw) : [];
-    }
-
-    function saveFriendRecord(friendObj) {
-        if (!friendObj || !friendObj.nick) return false;
-        const friends = getFriends();
-        const idx = friends.findIndex(f => f.nick === friendObj.nick);
-        if (idx >= 0) friends[idx] = friendObj;
-        else friends.push(friendObj);
-        localStorage.setItem(FRIENDS_KEY, JSON.stringify(friends));
-        return true;
-    }
-
-    function importFriendFromURL() {
-        const params = new URLSearchParams(window.location.search);
-        const raw = params.get('share');
-        if (!raw) return;
-        const parsed = decodeShareString(raw);
-        if (parsed && saveFriendRecord(parsed)) {
-            window.history.replaceState({}, document.title, window.location.pathname);
-        }
-    }
-
-    function addFriendFromInput() {
-        const inputEl = document.getElementById('friendCodeInput');
-        const parsed = decodeShareString(inputEl.value);
-        if (!parsed || !saveFriendRecord(parsed)) {
-            alert("올바른 공유 링크 또는 코드를 입력해 주세요.");
+    async function refreshCurrentRoom(showToast) {
+        const savedCode = (currentRoomData && currentRoomData.room_code) || localStorage.getItem(ROOM_KEY);
+        if (!savedCode) {
+            renderRoomBanner();
+            renderRanking();
             return;
         }
-        inputEl.value = '';
-        refreshAllUI();
-        alert(`${parsed.nick}님이 랭킹에 추가되었습니다!`);
+        try {
+            const res = await fetch(`/rooms/${encodeURIComponent(savedCode)}`);
+            if (!res.ok) {
+                localStorage.removeItem(ROOM_KEY);
+                currentRoomData = null;
+                renderRoomBanner();
+                renderRanking();
+                return;
+            }
+            currentRoomData = await res.json();
+            renderRoomBanner();
+            renderRanking();
+            if (showToast) {
+                alert("단톡방 랭킹을 최신 상태로 불러왔어요!");
+            }
+        } catch (_) {
+            renderRoomBanner();
+            renderRanking();
+        }
     }
 
-    function renderRankingTab() {
-        const me = { ...buildMySharePayload(), isMe: true };
-        const friends = getFriends().map(f => ({ ...f, isMe: false }));
-        const all = [me, ...friends].sort((a, b) => (b.avgScore - a.avgScore) || (a.total - b.total));
+    async function syncScoreToCurrentRoom() {
+        const savedCode = (currentRoomData && currentRoomData.room_code) || localStorage.getItem(ROOM_KEY);
+        if (!savedCode) return;
 
-        const listEl = document.getElementById('rankingList');
-        listEl.innerHTML = all.map((person, idx) => `
-            <div class="rank-row ${person.isMe ? 'me' : ''}">
-                <div style="display:flex; align-items:center; gap:8px;">
-                    <span class="rank-badge">${idx + 1}위</span>
-                    <div>
-                        <div style="font-weight:800; font-size:14px;">
-                            ${escapeHTML(person.nick)} ${person.isMe ? '<span class="mini-tag" style="background:#dbeafe; color:#1d4ed8;">나</span>' : ''}
-                        </div>
-                        <div style="font-size:11.5px; color:var(--muted);">
-                            유형 ${escapeHTML(person.mbti || 'NONE')} · ${Number(person.count || 0)}건 · 총 ${Number(person.total || 0).toLocaleString('ko-KR')}원
-                        </div>
+        const nick = localStorage.getItem(NICK_KEY) || document.getElementById('nicknameInput').value.trim() || "나(본인)";
+        const stats = getMyStats();
+
+        try {
+            const res = await fetch(`/rooms/${encodeURIComponent(savedCode)}/sync`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    nickname: nick,
+                    score: stats.avgScore,
+                    total_amount: stats.total,
+                    count: stats.count
+                })
+            });
+            if (res.ok) {
+                currentRoomData = await res.json();
+                renderRoomBanner();
+                renderRanking();
+            }
+        } catch (_) {
+            // 서버 연결 일시 오류 시 무시
+        }
+    }
+
+    function leaveCurrentRoom() {
+        localStorage.removeItem(ROOM_KEY);
+        currentRoomData = null;
+        renderRoomBanner();
+        renderRanking();
+    }
+
+    function renderRoomBanner() {
+        const area = document.getElementById('activeRoomArea');
+        if (!area) return;
+
+        if (!currentRoomData) {
+            area.innerHTML = `
+                <div style="font-size:12px; color:var(--muted); background:#f8fafc; border:1px dashed var(--border); border-radius:12px; padding:10px 12px; margin-bottom:12px;">
+                    현재 참여 중인 단톡방이 없어요. 새 방을 만들거나 친구의 초대 링크로 들어와 보세요!
+                </div>
+            `;
+            return;
+        }
+
+        area.innerHTML = `
+            <div class="room-banner">
+                <div>
+                    <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
+                        <span class="room-code-badge">방코드 ${escapeHTML(currentRoomData.room_code)}</span>
+                        <strong style="font-size:14px;">${escapeHTML(currentRoomData.room_name)}</strong>
+                    </div>
+                    <div style="font-size:11.5px; color:var(--muted);">
+                        참여자 ${(currentRoomData.members || []).length}명 · 영수증 기록 시 내 점수 자동 반영
                     </div>
                 </div>
-                <div style="font-weight:900; font-size:15px; color:var(--primary);">${Number(person.avgScore || 0)}점</div>
+                <div style="display:flex; gap:6px; flex-shrink:0;">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="copyShareLink()">초대 링크 복사 🔗</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="leaveCurrentRoom()">나가기</button>
+                </div>
             </div>
-        `).join('');
+        `;
+    }
+
+    async function copyShareLink() {
+        const roomCode = (currentRoomData && currentRoomData.room_code) || localStorage.getItem(ROOM_KEY);
+        if (!roomCode) {
+            alert("먼저 '방 만들고 초대 링크 생성' 버튼으로 방을 만들어 주세요!");
+            return;
+        }
+
+        const baseUrl = `${window.location.origin}${window.location.pathname}`;
+        const shareUrl = `${baseUrl}?room=${encodeURIComponent(roomCode)}`;
+
+        try {
+            await navigator.clipboard.writeText(shareUrl);
+            alert(`초대 링크가 복사되었어요!\n단톡방에 붙여넣어 친구들을 초대하세요:\n${shareUrl}`);
+        } catch (_) {
+            prompt("아래 초대 링크를 복사해서 단톡방에 공유하세요:", shareUrl);
+        }
+    }
+
+    async function addFriendFromInput() {
+        const inputEl = document.getElementById('friendCodeInput');
+        const rawVal = inputEl.value.trim();
+        if (!rawVal) {
+            alert("초대 링크 또는 방 코드를 입력해 주세요.");
+            return;
+        }
+
+        const ok = await joinRoomByCode(rawVal);
+        if (ok) {
+            inputEl.value = '';
+            alert("단톡방에 입장했어요! 함께 랭킹을 확인해 보세요.");
+        }
+    }
+
+    async function importFriendFromURL() {
+        const params = new URLSearchParams(window.location.search);
+        const roomParam = params.get("room");
+        if (roomParam) {
+            await joinRoomByCode(roomParam);
+            return;
+        }
+        const savedCode = localStorage.getItem(ROOM_KEY);
+        if (savedCode) {
+            await refreshCurrentRoom(false);
+        }
+    }
+
+    function renderRanking() {
+        const listEl = document.getElementById('rankingList');
+        const myNick = localStorage.getItem(NICK_KEY) || document.getElementById('nicknameInput').value.trim() || "나(본인)";
+        const stats = getMyStats();
+
+        let members = [];
+        if (currentRoomData && Array.isArray(currentRoomData.members) && currentRoomData.members.length > 0) {
+            members = currentRoomData.members.map(m => ({
+                nickname: m.nickname,
+                score: Number(m.score || 0),
+                total_amount: Number(m.total_amount || 0),
+                count: Number(m.count || 0),
+                isMe: m.nickname === myNick
+            }));
+        } else {
+            members = [{
+                nickname: myNick,
+                score: stats.avgScore,
+                total_amount: stats.total,
+                count: stats.count,
+                isMe: true
+            }];
+        }
+
+        members.sort((a, b) => {
+            if (b.score !== a.score) return b.score - a.score;
+            return a.total_amount - b.total_amount;
+        });
+
+        const medals = ["🥇", "🥈", "🥉"];
+        listEl.innerHTML = members.map((m, idx) => {
+            const badge = medals[idx] || `${idx + 1}위`;
+            return `
+                <div class="rank-row ${m.isMe ? 'me' : ''}">
+                    <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+                        <span class="rank-badge">${badge}</span>
+                        <div style="min-width:0;">
+                            <div style="font-weight:800; font-size:13.5px;">
+                                ${escapeHTML(m.nickname)} ${m.isMe ? '<span class="mini-tag">나</span>' : ''}
+                            </div>
+                            <div style="font-size:11.5px; color:var(--muted);">
+                                ${m.count}건 · 총 ${Number(m.total_amount || 0).toLocaleString('ko-KR')}원
+                            </div>
+                        </div>
+                    </div>
+                    <strong style="font-size:15px; color:var(--primary); white-space:nowrap;">${Number(m.score || 0)}점</strong>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function exportCSV() {
+        const history = getHistory();
+        if (history.length === 0) {
+            alert("저장할 가계부 내역이 없습니다.");
+            return;
+        }
+        const headers = ["결제일", "업로드일", "출처", "상호명", "품목요약", "카테고리", "금액", "합리성점수", "판정"];
+        const rows = history.map(item => [
+            item.date || "",
+            item.uploaded_at || "",
+            item.source_type || "",
+            item.merchant || "",
+            item.items_summary || "",
+            item.category || "",
+            Number(item.amount || 0),
+            Number(item.score || 0),
+            item.stamp || ""
+        ]);
+
+        const csvContent = "\uFEFF" + [headers, ...rows]
+            .map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(","))
+            .join("\n");
+
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `스마트가계부_${getTodayISO()}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
     }
 
     function refreshAllUI() {
         renderLedgerTab();
         renderMbtiTab();
-        renderRankingTab();
+        renderRoomBanner();
+        renderRanking();
     }
 </script>
 </body>
