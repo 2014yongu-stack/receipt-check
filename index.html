@@ -309,6 +309,51 @@
         .mbti-name { font-size: 18px; font-weight: 800; margin: 6px 0 8px; }
         .mbti-desc { font-size: 13px; color: #e0e7ff; line-height: 1.5; margin: 0; }
 
+        /* 다중 방 전환 칩 목록 */
+        .room-switcher-wrap {
+            margin-bottom: 12px;
+        }
+        .room-switcher-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--muted);
+            margin-bottom: 6px;
+        }
+        .room-chip-list {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .room-chip {
+            border: 1px solid var(--border);
+            background: #f8fafc;
+            color: #334155;
+            padding: 7px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .room-chip:hover {
+            border-color: #93c5fd;
+            background: #eff6ff;
+        }
+        .room-chip.active {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+        }
+        .room-chip-code {
+            font-size: 10.5px;
+            opacity: 0.85;
+            font-weight: 600;
+        }
+
         .room-box {
             background: #f8fafc;
             border: 1px solid var(--border);
@@ -558,7 +603,14 @@
 
             <input type="text" id="nicknameInput" class="input-inline" placeholder="내 닉네임 입력 (예: 청주대 알뜰왕)" onchange="saveNickname()">
 
+            <!-- 내가 참여 중인 방 목록 전환 바 -->
+            <div id="myRoomSwitcher"></div>
+
+            <!-- 현재 선택된 방 배너 -->
             <div id="activeRoomArea"></div>
+
+            <!-- 현재 방 랭킹 목록 -->
+            <div id="rankingList" style="margin-bottom:16px;"></div>
 
             <div class="room-box">
                 <div style="font-size:13px; font-weight:800; margin-bottom:8px;">🏠 새 단톡방 만들기</div>
@@ -566,16 +618,14 @@
                 <button class="btn btn-primary" onclick="createNewRoom()">방 만들고 초대 링크 생성 ✨</button>
             </div>
 
-            <div class="room-box" style="margin-bottom:14px;">
+            <div class="room-box" style="margin-bottom:0;">
                 <div style="font-size:13px; font-weight:800; margin-bottom:6px;">🎟️ 초대 링크 또는 방 코드로 입장</div>
                 <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">친구가 보낸 초대 링크나 6자리 방 코드를 입력하세요:</div>
                 <div style="display:flex; gap:6px;">
-                    <input type="text" id="friendCodeInput" class="input-inline" style="margin-bottom:0;" placeholder="예: https://.../ ?room=A1B2C3 또는 A1B2C3">
+                    <input type="text" id="friendCodeInput" class="input-inline" style="margin-bottom:0;" placeholder="예: https://.../?room=A1B2C3 또는 A1B2C3">
                     <button class="btn btn-secondary btn-sm" style="white-space:nowrap;" onclick="addFriendFromInput()">방 입장</button>
                 </div>
             </div>
-
-            <div id="rankingList"></div>
         </div>
     </div>
 </div>
@@ -597,9 +647,9 @@
     let currentRoomData = null;
 
     const STORAGE_KEY = 'smart_ledger_history_v2';
-    const FRIENDS_KEY = 'smart_ledger_friends_v2';
     const NICK_KEY = 'smart_ledger_nick_v2';
     const ROOM_KEY = 'smart_ledger_current_room_v1';
+    const JOINED_ROOMS_KEY = 'smart_ledger_joined_rooms_v1';
 
     const CATEGORIES = ["식비", "배달", "카페/간식", "교통", "쇼핑/생활", "기타"];
     const CAT_CLASS = {
@@ -633,6 +683,7 @@
     window.onload = async function() {
         const savedNick = localStorage.getItem(NICK_KEY) || "나(본인)";
         document.getElementById('nicknameInput').value = savedNick;
+        migrateLegacyRoomStorage();
         await importFriendFromURL();
         refreshAllUI();
     };
@@ -759,7 +810,7 @@
 
             renderScanResults(savedEntries, uploadedDate);
             refreshAllUI();
-            await syncScoreToCurrentRoom();
+            await syncScoreToAllJoinedRooms();
         } catch (e) {
             alert("분석 중 오류: " + e.message);
             resetScanUI();
@@ -851,14 +902,14 @@
         const next = history.filter(item => String(item.id) !== String(id));
         localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
         refreshAllUI();
-        await syncScoreToCurrentRoom();
+        await syncScoreToAllJoinedRooms();
     }
 
     async function clearAllHistory() {
         if (!confirm("저장된 가계부 내역을 모두 초기화할까요?")) return;
         localStorage.removeItem(STORAGE_KEY);
         refreshAllUI();
-        await syncScoreToCurrentRoom();
+        await syncScoreToAllJoinedRooms();
     }
 
     function renderLedgerTab() {
@@ -997,10 +1048,53 @@
         document.getElementById('mbtiGuideModal').style.display = 'none';
     }
 
-    function saveNickname() {
+    /* ===== 다중 단톡방 관리 로직 ===== */
+    function getJoinedRooms() {
+        try {
+            const raw = localStorage.getItem(JOINED_ROOMS_KEY);
+            const parsed = raw ? JSON.parse(raw) : [];
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (_) {
+            return [];
+        }
+    }
+
+    function saveJoinedRooms(list) {
+        localStorage.setItem(JOINED_ROOMS_KEY, JSON.stringify(list));
+    }
+
+    function upsertJoinedRoom(roomCode, roomName) {
+        const code = String(roomCode || "").trim().toUpperCase();
+        if (!code) return;
+        const name = String(roomName || "").trim() || `방 ${code}`;
+        const list = getJoinedRooms();
+        const idx = list.findIndex(r => r.room_code === code);
+        if (idx >= 0) {
+            list[idx].room_name = name;
+        } else {
+            list.push({ room_code: code, room_name: name });
+        }
+        saveJoinedRooms(list);
+    }
+
+    function removeJoinedRoom(roomCode) {
+        const code = String(roomCode || "").trim().toUpperCase();
+        const next = getJoinedRooms().filter(r => r.room_code !== code);
+        saveJoinedRooms(next);
+        return next;
+    }
+
+    function migrateLegacyRoomStorage() {
+        const legacyCode = localStorage.getItem(ROOM_KEY);
+        if (legacyCode) {
+            upsertJoinedRoom(legacyCode, `방 ${legacyCode}`);
+        }
+    }
+
+    async function saveNickname() {
         const val = document.getElementById('nicknameInput').value.trim() || "나(본인)";
         localStorage.setItem(NICK_KEY, val);
-        syncScoreToCurrentRoom();
+        await syncScoreToAllJoinedRooms();
         renderRanking();
     }
 
@@ -1047,6 +1141,9 @@
             const data = await res.json();
             currentRoomData = data;
             localStorage.setItem(ROOM_KEY, data.room_code);
+            upsertJoinedRoom(data.room_code, data.room_name);
+            if (roomNameInput) roomNameInput.value = '';
+            renderRoomSwitcher();
             renderRoomBanner();
             renderRanking();
             await copyShareLink();
@@ -1055,7 +1152,7 @@
         }
     }
 
-    async function joinRoomByCode(code) {
+    async function joinRoomByCode(code, silent = false) {
         const cleanCode = extractRoomCode(code);
         if (!cleanCode) return false;
 
@@ -1080,76 +1177,183 @@
             const data = await syncRes.json();
             currentRoomData = data;
             localStorage.setItem(ROOM_KEY, data.room_code);
+            upsertJoinedRoom(data.room_code, data.room_name);
+            renderRoomSwitcher();
             renderRoomBanner();
             renderRanking();
             return true;
         } catch (e) {
-            alert("방 입장 오류: " + e.message);
+            if (!silent) {
+                alert("방 입장 오류: " + e.message);
+            }
             return false;
         }
     }
 
+    async function switchActiveRoom(roomCode) {
+        const code = String(roomCode || "").trim().toUpperCase();
+        if (!code) return;
+        localStorage.setItem(ROOM_KEY, code);
+
+        try {
+            const res = await fetch(`/rooms/${encodeURIComponent(code)}`);
+            if (!res.ok) {
+                const remaining = removeJoinedRoom(code);
+                if (remaining.length > 0) {
+                    await switchActiveRoom(remaining[0].room_code);
+                } else {
+                    localStorage.removeItem(ROOM_KEY);
+                    currentRoomData = null;
+                    renderRoomSwitcher();
+                    renderRoomBanner();
+                    renderRanking();
+                }
+                alert("만료되었거나 존재하지 않는 방이라 목록에서 정리했어요.");
+                return;
+            }
+            const data = await res.json();
+            currentRoomData = data;
+            upsertJoinedRoom(data.room_code, data.room_name);
+            renderRoomSwitcher();
+            renderRoomBanner();
+            renderRanking();
+        } catch (_) {
+            alert("방 정보를 불러오는 중 일시적인 오류가 발생했어요.");
+        }
+    }
+
     async function refreshCurrentRoom(showToast) {
-        const savedCode = (currentRoomData && currentRoomData.room_code) || localStorage.getItem(ROOM_KEY);
-        if (!savedCode) {
+        const joined = getJoinedRooms();
+        const activeCode = (currentRoomData && currentRoomData.room_code)
+            || localStorage.getItem(ROOM_KEY)
+            || (joined[0] && joined[0].room_code);
+
+        if (!activeCode) {
+            renderRoomSwitcher();
             renderRoomBanner();
             renderRanking();
             return;
         }
+
         try {
-            const res = await fetch(`/rooms/${encodeURIComponent(savedCode)}`);
+            const res = await fetch(`/rooms/${encodeURIComponent(activeCode)}`);
             if (!res.ok) {
-                localStorage.removeItem(ROOM_KEY);
-                currentRoomData = null;
-                renderRoomBanner();
-                renderRanking();
+                const remaining = removeJoinedRoom(activeCode);
+                if (remaining.length > 0) {
+                    await switchActiveRoom(remaining[0].room_code);
+                } else {
+                    localStorage.removeItem(ROOM_KEY);
+                    currentRoomData = null;
+                    renderRoomSwitcher();
+                    renderRoomBanner();
+                    renderRanking();
+                }
                 return;
             }
             currentRoomData = await res.json();
+            localStorage.setItem(ROOM_KEY, currentRoomData.room_code);
+            upsertJoinedRoom(currentRoomData.room_code, currentRoomData.room_name);
+            renderRoomSwitcher();
             renderRoomBanner();
             renderRanking();
             if (showToast) {
                 alert("단톡방 랭킹을 최신 상태로 불러왔어요!");
             }
         } catch (_) {
+            renderRoomSwitcher();
             renderRoomBanner();
             renderRanking();
         }
     }
 
-    async function syncScoreToCurrentRoom() {
-        const savedCode = (currentRoomData && currentRoomData.room_code) || localStorage.getItem(ROOM_KEY);
-        if (!savedCode) return;
+    async function syncScoreToAllJoinedRooms() {
+        const joined = getJoinedRooms();
+        const activeCode = (currentRoomData && currentRoomData.room_code) || localStorage.getItem(ROOM_KEY);
+        const codes = new Set(joined.map(r => r.room_code));
+        if (activeCode) codes.add(activeCode);
+        if (codes.size === 0) return;
 
         const nick = localStorage.getItem(NICK_KEY) || document.getElementById('nicknameInput').value.trim() || "나(본인)";
         const stats = getMyStats();
 
-        try {
-            const res = await fetch(`/rooms/${encodeURIComponent(savedCode)}/sync`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    nickname: nick,
-                    score: stats.avgScore,
-                    total_amount: stats.total,
-                    count: stats.count
-                })
-            });
-            if (res.ok) {
-                currentRoomData = await res.json();
-                renderRoomBanner();
-                renderRanking();
+        for (const code of codes) {
+            try {
+                const res = await fetch(`/rooms/${encodeURIComponent(code)}/sync`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        nickname: nick,
+                        score: stats.avgScore,
+                        total_amount: stats.total,
+                        count: stats.count
+                    })
+                });
+                if (res.ok) {
+                    const updated = await res.json();
+                    upsertJoinedRoom(updated.room_code, updated.room_name);
+                    if (code === activeCode) {
+                        currentRoomData = updated;
+                    }
+                } else if (res.status === 404) {
+                    removeJoinedRoom(code);
+                    if (code === activeCode) {
+                        localStorage.removeItem(ROOM_KEY);
+                        currentRoomData = null;
+                    }
+                }
+            } catch (_) {
+                // 일시적 네트워크 오류 무시
             }
-        } catch (_) {
-            // 서버 연결 일시 오류 시 무시
+        }
+        renderRoomSwitcher();
+        renderRoomBanner();
+        renderRanking();
+    }
+
+    async function leaveCurrentRoom() {
+        if (!currentRoomData) return;
+        const leavingCode = currentRoomData.room_code;
+        if (!confirm(`"${currentRoomData.room_name}" 방 목록에서 나갈까요?`)) return;
+
+        const remaining = removeJoinedRoom(leavingCode);
+        if (remaining.length > 0) {
+            await switchActiveRoom(remaining[0].room_code);
+        } else {
+            localStorage.removeItem(ROOM_KEY);
+            currentRoomData = null;
+            renderRoomSwitcher();
+            renderRoomBanner();
+            renderRanking();
         }
     }
 
-    function leaveCurrentRoom() {
-        localStorage.removeItem(ROOM_KEY);
-        currentRoomData = null;
-        renderRoomBanner();
-        renderRanking();
+    function renderRoomSwitcher() {
+        const container = document.getElementById('myRoomSwitcher');
+        if (!container) return;
+
+        const joined = getJoinedRooms();
+        if (joined.length === 0) {
+            container.innerHTML = '';
+            return;
+        }
+
+        const activeCode = (currentRoomData && currentRoomData.room_code) || localStorage.getItem(ROOM_KEY);
+        const chipsHtml = joined.map(r => {
+            const isActive = r.room_code === activeCode;
+            return `
+                <button type="button" class="room-chip ${isActive ? 'active' : ''}" onclick="switchActiveRoom('${escapeHTML(r.room_code)}')">
+                    <span>${escapeHTML(r.room_name)}</span>
+                    <span class="room-chip-code">#${escapeHTML(r.room_code)}</span>
+                </button>
+            `;
+        }).join('');
+
+        container.innerHTML = `
+            <div class="room-switcher-wrap">
+                <div class="room-switcher-label">📌 내가 참여 중인 단톡방 (${joined.length}개) · 눌러서 방 전환</div>
+                <div class="room-chip-list">${chipsHtml}</div>
+            </div>
+        `;
     }
 
     function renderRoomBanner() {
@@ -1159,7 +1363,7 @@
         if (!currentRoomData) {
             area.innerHTML = `
                 <div style="font-size:12px; color:var(--muted); background:#f8fafc; border:1px dashed var(--border); border-radius:12px; padding:10px 12px; margin-bottom:12px;">
-                    현재 참여 중인 단톡방이 없어요. 새 방을 만들거나 친구의 초대 링크로 들어와 보세요!
+                    현재 선택된 단톡방이 없어요. 아래에서 새 방을 만들거나 친구의 초대 링크로 들어와 보세요!
                 </div>
             `;
             return;
@@ -1168,12 +1372,12 @@
         area.innerHTML = `
             <div class="room-banner">
                 <div>
-                    <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
+                    <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px; flex-wrap:wrap;">
                         <span class="room-code-badge">방코드 ${escapeHTML(currentRoomData.room_code)}</span>
                         <strong style="font-size:14px;">${escapeHTML(currentRoomData.room_name)}</strong>
                     </div>
                     <div style="font-size:11.5px; color:var(--muted);">
-                        참여자 ${(currentRoomData.members || []).length}명 · 영수증 기록 시 내 점수 자동 반영
+                        참여자 ${(currentRoomData.members || []).length}명 · 영수증 기록 시 모든 참여 방에 자동 반영
                     </div>
                 </div>
                 <div style="display:flex; gap:6px; flex-shrink:0;">
@@ -1210,10 +1414,10 @@
             return;
         }
 
-        const ok = await joinRoomByCode(rawVal);
+        const ok = await joinRoomByCode(rawVal, false);
         if (ok) {
             inputEl.value = '';
-            alert("단톡방에 입장했어요! 함께 랭킹을 확인해 보세요.");
+            alert("단톡방에 입장했어요! 상단 방 목록에서 언제든 방을 전환할 수 있어요.");
         }
     }
 
@@ -1221,13 +1425,10 @@
         const params = new URLSearchParams(window.location.search);
         const roomParam = params.get("room");
         if (roomParam) {
-            await joinRoomByCode(roomParam);
+            await joinRoomByCode(roomParam, false);
             return;
         }
-        const savedCode = localStorage.getItem(ROOM_KEY);
-        if (savedCode) {
-            await refreshCurrentRoom(false);
-        }
+        await refreshCurrentRoom(false);
     }
 
     function renderRanking() {
@@ -1316,6 +1517,7 @@
     function refreshAllUI() {
         renderLedgerTab();
         renderMbtiTab();
+        renderRoomSwitcher();
         renderRoomBanner();
         renderRanking();
     }
