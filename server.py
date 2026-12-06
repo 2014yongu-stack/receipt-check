@@ -22,18 +22,7 @@ client = genai.Client(api_key=api_key)
 
 CATEGORIES_TUPLE: tuple[str, ...] = ("식비", "배달", "카페/간식", "교통", "쇼핑/생활", "기타")
 DEFAULT_MODELS: tuple[str, ...] = ("gemini-3.5-flash-lite", "gemini-3.5-flash")
-
 CANDIDATE_MODELS: list[str] = list(DEFAULT_MODELS)
-CANDIDATE_MODELS.append("gemini-2.5-flash")
-CANDIDATE_MODELS.insert(0, "gemini-3.5-flash-lite")
-
-while len(CANDIDATE_MODELS) > len(set(CANDIDATE_MODELS)):
-    seen: list[str] = []
-    for idx, name in enumerate(CANDIDATE_MODELS):
-        if name in seen:
-            CANDIDATE_MODELS.pop(idx)
-            break
-        seen.append(name)
 
 CATEGORY_KEYWORDS: dict[str, list[str]] = {
     "배달": ["배민", "배달", "쿠팡이츠", "요기요"],
@@ -150,7 +139,8 @@ def build_prompt(image_count: int = 1, target_date: str | None = None, style: st
     multi_note = (
         f"첨부된 {image_count}장의 이미지를 모두 확인하세요.\n"
         "- 만약 같은 주문/영수증이 길어서 위아래로 나뉘어 캡처된 경우라면 중복 합산하지 말고 items 리스트에 '1건'으로 통합하세요.\n"
-        "- 반대로 서로 다른 결제/거래 내역(예: 배달앱 음식 주문 1장 + 카카오T 택시 이용내역 1장, 또는 은행 이체 1장 + 영수증 1장)이라면 절대 '기타'로 뭉치지 말고, 각각 별도의 항목으로 분리해서 items 리스트에 따로 담으세요! 각 항목마다 가장 정확한 카테고리(배달, 교통, 식비, 카페/간식, 쇼핑/생활, 기타)를 지정하세요."
+        "- 반대로 서로 다른 결제/거래 내역(예: 배달앱 음식 주문 1장 + 카카오T 택시 이용내역 1장, 또는 은행 이체 1장 + 영수증 1장)이라면 절대 '기타'로 뭉치지 말고,"
+        " 각각 별도의 항목으로 분리해서 items 리스트에 따로 담으세요! 각 항목마다 가장 정확한 카테고리(배달, 교통, 식비, 카페/간식, 쇼핑/생활, 기타)를 지정하세요."
         if image_count > 1
         else "첨부된 1장의 이미지(영수증, 배달앱 결제 캡처, 또는 은행 앱 이체·결제 화면)를 분석해 items 리스트에 1건으로 담으세요."
     )
